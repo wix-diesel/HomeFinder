@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 WORKDIR /src
 
 # 既存の先頭部分に HomeFinder.Core を追加
@@ -16,7 +16,7 @@ RUN dotnet restore "HomeFinder.Api/HomeFinder.Api.csproj"
 COPY src/ .
 RUN dotnet publish "HomeFinder.Api/HomeFinder.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 ENV ASPNETCORE_URLS=http://+:8080

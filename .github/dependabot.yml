@@ -1,8 +1,7 @@
 # OSSアップデートPR自動発行設定
 # - 週に1回（月曜日）実施
-# - マイナー・パッチアップデートは全パッケージを1つのPRにまとめる
-# - メジャーアップデートは1パッケージにつき1つのPRを発行する
-# - NuGetパッケージとnpmパッケージは別々のPRにする
+# - NuGetとnpmはそれぞれマイナー・パッチ更新を1つのPRにまとめ、メジャー更新は個別に発行する
+# - コンテナイメージのメジャー更新は除外する
 version: 2
 
 updates:
@@ -41,3 +40,31 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # ----------------------------------------
+  # Dockerfile のベースイメージ（API・UI）
+  # ----------------------------------------
+  - package-ecosystem: "docker"
+    directories:
+      - "/src/HomeFinder.Api"
+      - "/src/HomeFinder.UI"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
+  # ----------------------------------------
+  # Docker Compose のサービスイメージ
+  # ----------------------------------------
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
