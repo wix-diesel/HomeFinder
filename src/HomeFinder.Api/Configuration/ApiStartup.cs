@@ -13,12 +13,15 @@ using HomeFinder.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Identity.Web;
 using Microsoft.OpenApi;
 
 namespace HomeFinder.Api.Configuration;
 
 public static class ApiStartup
 {
+    private const string DelegatedAccessPolicy = "DelegatedAccess";
+
     // 認証方式以外の構成を通常ホストと E2E ホストで共有する。
     public static WebApplicationBuilder AddHomeFinderApi(this WebApplicationBuilder builder)
     {
@@ -27,7 +30,13 @@ public static class ApiStartup
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
-                .Build());
+                .Build())
+            .AddPolicy(DelegatedAccessPolicy, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context => context.User.Claims
+                    .Where(claim => claim.Type is ClaimConstants.Scp or ClaimConstants.Scope)
+                    .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    .Contains("access_as_user", StringComparer.Ordinal)));
 
         builder.Services
             .AddControllers()
@@ -236,7 +245,7 @@ public static class ApiStartup
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseRateLimiter();
-        app.MapControllers();
+        app.MapControllers().RequireAuthorization(DelegatedAccessPolicy);
         return app;
     }
 }

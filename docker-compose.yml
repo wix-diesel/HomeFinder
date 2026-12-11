@@ -22,7 +22,7 @@ services:
       AzureAd__TenantId: f18df8fb-4d1b-4fc0-ae51-f0e456feb644
       AzureAd__ClientId: 070950c9-77dc-4d94-8895-83bd6db0ae50
       AzureAd__Audience: 070950c9-77dc-4d94-8895-83bd6db0ae50
-      ConnectionStrings__DefaultConnection: ${HOMEFINDER_SQLSERVER_CONNECTION_STRING:-Server=host.docker.internal,1433;Database=HomeFinderDb;User Id=MovieCollector;Password=MovieCollectorPassword;TrustServerCertificate=True}
+      ConnectionStrings__DefaultConnection: "${HOMEFINDER_SQLSERVER_CONNECTION_STRING:?Set HOMEFINDER_SQLSERVER_CONNECTION_STRING in .env or your shell environment}"
       ConnectionStrings__AzureBlobStorage: ${AZURE_BLOB_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;AccountName=devstoreaccount1;BlobEndpoint=http://host.docker.internal:10000/devstoreaccount1;QueueEndpoint=http://host.docker.internal:10001/devstoreaccount1;TableEndpoint=http://host.docker.internal:10002/devstoreaccount1;}      
       AzureBlobStorage__ContainerName: ${AZURE_BLOB_CONTAINER_NAME:-homefinder}
       # シークレットはコミットしない。実行時に環境変数 JANSEARCH_API_KEY で渡すこと。

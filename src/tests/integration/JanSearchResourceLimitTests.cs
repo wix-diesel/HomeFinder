@@ -137,6 +137,7 @@ public class JanSearchResourceLimitTests
             var identity = new ClaimsIdentity(new[]
             {
                 new Claim("oid", Request.Headers["X-Test-User"].FirstOrDefault() ?? "default"),
+                new Claim("scp", "access_as_user"),
                 new Claim(ClaimTypes.Role, "Items.Read"),
             }, "JanTest");
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), "JanTest")));
