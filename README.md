@@ -39,11 +39,16 @@ pnpm dev
 - 外部 SQL Server (ローカルまたはリモート)
 - 接続先DBユーザーに DDL 権限（テーブル作成/変更権限）があること
 
-接続文字列を環境変数で指定します。
+リポジトリのルートにある `.env` またはシェルの環境変数で
+`HOMEFINDER_SQLSERVER_CONNECTION_STRING` を指定します。Compose はこの変数が未設定または空の場合にエラーを返します。
 
-```bash
-export HOMEFINDER_SQLSERVER_CONNECTION_STRING='Server=host.docker.internal,1433;Database=HomeFinderDb;User Id=sa;Password=Your_password123;TrustServerCertificate=True'
+`.env` の記入例（接続先と認証情報は利用する SQL Server の値に置き換えてください）。
+
+```dotenv
+HOMEFINDER_SQLSERVER_CONNECTION_STRING='Server=sql-server.example,1433;Database=HomeFinderDb;User Id=<db-user>;Password=<db-password>;TrustServerCertificate=True'
 ```
+
+`.env` は Git の管理対象外です。停止時を含む Compose コマンドでも同じ設定を使用してください。
 
 ### 起動
 

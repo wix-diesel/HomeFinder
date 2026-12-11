@@ -5,7 +5,7 @@
 ## 前提条件
 
 - 006-item-detail-page の実装が完了していること
-- Docker 環境が起動済みであること（`docker compose up -d`）
+- [Docker の起動手順](../../README.md#docker-で起動linux-コンテナ) に従って SQL Server の接続文字列を設定し、`docker compose up -d` で起動していること
 - 既存 DB に接続できること
 
 ## 実装順序

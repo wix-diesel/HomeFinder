@@ -39,6 +39,7 @@ internal sealed class E2eAuthenticationHandler(
             new(ClaimTypes.NameIdentifier, $"e2e-{persona}"),
             new(ClaimTypes.Name, $"E2E {persona}"),
             new("preferred_username", $"{persona}@example.test"),
+            new("scp", "access_as_user"),
         };
         string[] roles = persona switch
         {

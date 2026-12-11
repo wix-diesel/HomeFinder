@@ -34,5 +34,11 @@
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
+  },
+  "pnpm": {
+    "overrides": {
+      "js-beautify@2.0.3>glob": "^14.0.9",
+      "editorconfig@3.0.2>minimatch": "^11.0.12"
+    }
   }
 }

@@ -19,6 +19,8 @@ cd c:\repo\HomeFinder
 
 ### Step 2: Docker Compose で インフラ起動
 
+[Docker の起動手順](../../README.md#docker-で起動linux-コンテナ) に従って、SQL Server の接続文字列を設定してください。
+
 ```bash
 docker compose up -d
 ```

@@ -5,7 +5,6 @@ using HomeFinder.Core.Errors;
 using HomeFinder.Core.Entities;
 using DotNext;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -32,14 +31,6 @@ public class TestApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<IAuthenticationSchemeProvider>();
             services.AddAuthentication("Test")
                 .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
-            services.AddAuthorization(options =>
-            {
-                // すべてのポリシー・ロールチェックを通過させるデフォルトポリシーを設定する
-                options.DefaultPolicy = new AuthorizationPolicyBuilder("Test")
-                    .RequireAuthenticatedUser()
-                    .Build();
-                options.FallbackPolicy = null;
-            });
 
             var dbContextDescriptor = services.SingleOrDefault(
                 d => d.ServiceType == typeof(DbContextOptions<ItemDbContext>));
@@ -254,6 +245,7 @@ internal sealed class TestAuthHandler(
             new Claim(ClaimTypes.Name, "TestUser"),
             new Claim(ClaimTypes.NameIdentifier, "test-user-id"),
             new Claim("preferred_username", "testuser@example.com"),
+            new Claim("scp", "access_as_user"),
             new Claim(ClaimTypes.Role, "Items.Read"),
             new Claim(ClaimTypes.Role, "Items.Create"),
             new Claim(ClaimTypes.Role, "Items.Delete"),
