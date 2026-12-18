@@ -18,6 +18,10 @@ vi.mock('../../../src/services/itemService', () => ({
   getItems: vi.fn(),
 }));
 
+vi.mock('../../../src/services/imageService', () => ({
+  getImageByItemId: vi.fn(async () => null),
+}));
+
 vi.mock('../../../src/services/categoryService', () => ({
   categoryService: {
     getCategories: vi.fn(),

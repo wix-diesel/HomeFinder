@@ -1,9 +1,9 @@
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 
 COPY src/HomeFinder.UI/package.json src/HomeFinder.UI/pnpm-lock.yaml ./
-RUN corepack enable && corepack prepare pnpm@10.8.1 --activate && pnpm install --frozen-lockfile
+RUN npm install --global pnpm@10.8.1 && pnpm install --frozen-lockfile
 
 COPY src/HomeFinder.UI/ .
 RUN pnpm run build
