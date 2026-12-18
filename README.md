@@ -11,8 +11,8 @@
 ### 前提
 
 - .NET 10 SDK
-- Node.js 20+
-- pnpm 10+
+- Node.js 26.x
+- pnpm 10.8.1
 - SQL Server (ローカルまたはリモート)
 
 ## バックエンド起動

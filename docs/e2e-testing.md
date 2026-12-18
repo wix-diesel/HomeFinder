@@ -5,7 +5,7 @@ Entra アカウント・アプリ登録・クライアントシークレット�
 
 ## 実行方法
 
-前提: .NET 10 SDK、Node.js 22、pnpm 10.8.1、Docker Compose。
+.NET 10 SDK、Node.js 26.x、pnpm 10.8.1、Docker Compose が必要です。
 
 リポジトリのルートで SQL Server と Azurite を起動します。
 

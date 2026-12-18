@@ -2,8 +2,10 @@
 
 ## セットアップ
 
+Node.js 26.x と pnpm 10.8.1 を使用します。nvm を使う場合は `src/HomeFinder.UI` で `nvm install` を実行できます。
+
 ```bash
-cd src/frontend
+cd src/HomeFinder.UI
 pnpm install
 pnpm dev
 ```
