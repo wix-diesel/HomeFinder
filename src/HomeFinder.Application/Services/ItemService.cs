@@ -46,11 +46,18 @@ public class ItemService(
     {
         try
         {
-            // 件数・一覧のどちらにも同じ絞り込みを渡し、全件に対して検索・フィルターを効かせる
-            var totalCount = await itemRepository.CountAsync(filter, cancellationToken);
-            var totalPages = totalCount == 0 ? 1 : (int)Math.Ceiling((double)totalCount / pageSize);
+            // 1ページ目に次の1件がなければ、取得した行数だけで正確な総件数が分かる。
+            var firstPage = page == 1
+                ? await itemRepository.GetPagedAsync(1, pageSize + 1, filter, cancellationToken)
+                : null;
+            var totalCount = firstPage is not null && firstPage.Count <= pageSize
+                ? firstPage.Count
+                : await itemRepository.CountAsync(filter, cancellationToken);
+            var totalPages = Math.Max(1, (int)Math.Ceiling((double)totalCount / pageSize));
             var currentPage = Math.Min(page, totalPages);
-            var items = await itemRepository.GetPagedAsync(currentPage, pageSize, filter, cancellationToken);
+            var items = firstPage is null
+                ? await itemRepository.GetPagedAsync(currentPage, pageSize, filter, cancellationToken)
+                : firstPage.Take(pageSize);
             var result = items.Select(item =>
             {
                 var roomDisplayName = item.RoomId is null
