@@ -112,6 +112,30 @@ public class ItemsListFilterEndpointTests : IClassFixture<TestApplicationFactory
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(0, 1, 0, 1, 1)]
+    [InlineData(2, 1, 2, 1, 1)]
+    [InlineData(3, 1, 2, 1, 2)]
+    [InlineData(3, 9, 1, 2, 2)]
+    public async Task GetItems_ReturnsExactTotalsAndPageBoundaries(
+        int matches, int page, int returned, int expectedPage, int totalPages)
+    {
+        var marker = Guid.NewGuid().ToString("N");
+        for (var i = 0; i < matches; i++)
+        {
+            await CreateItemAsync($"検索対象_{marker}_{i}", 1);
+        }
+
+        var response = await _client.GetFromJsonAsync<PagedItemsResponse>(
+            $"/api/items?page={page}&pageSize=2&keyword={marker}");
+
+        Assert.NotNull(response);
+        Assert.Equal(returned, response.Items.Count);
+        Assert.Equal(matches, response.TotalCount);
+        Assert.Equal(expectedPage, response.Page);
+        Assert.Equal(totalPages, response.TotalPages);
+    }
+
     private async Task CreateItemAsync(string name, int quantity)
     {
         var response = await _client.PostAsJsonAsync("/api/items", new { name, quantity });
