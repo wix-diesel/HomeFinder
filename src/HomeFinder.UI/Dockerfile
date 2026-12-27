@@ -10,10 +10,15 @@ RUN pnpm run build
 
 FROM nginx:1.30.9-alpine AS final
 
-COPY src/HomeFinder.UI/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=644 src/HomeFinder.UI/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
-COPY src/HomeFinder.UI/runtime-env.sh /usr/share/nginx/html/runtime-env.sh
-RUN sed -i 's/\r$//' /usr/share/nginx/html/runtime-env.sh && chmod +x /usr/share/nginx/html/runtime-env.sh
+COPY --chmod=644 src/HomeFinder.UI/runtime-env.sh /usr/local/bin/runtime-env.sh
+
+# PID と一時ファイルは nginx のキャッシュ領域に置き、配信ファイルの変更は env.js に限定する。
+RUN sed -i 's/\r$//' /usr/local/bin/runtime-env.sh \
+    && sed -i '/^user /d; s|^pid .*;|pid /var/cache/nginx/nginx.pid;|' /etc/nginx/nginx.conf \
+    && chown nginx:nginx /var/cache/nginx /usr/share/nginx/html/env.js
 
 EXPOSE 80
-CMD ["/bin/sh", "/usr/share/nginx/html/runtime-env.sh"]
+USER nginx
+CMD ["/bin/sh", "/usr/local/bin/runtime-env.sh"]

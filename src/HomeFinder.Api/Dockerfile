@@ -29,4 +29,5 @@ ENV JanSearch__ExternalApi__ApiKeyQueryParameterName="accessKey"
 ENV JanSearch__ExternalApi__HostHeaderName="x-rapidapi-host"
 ENV JanSearch__ExternalApi__JanQueryParameter="productCode"
 EXPOSE 8080
+USER $APP_UID
 ENTRYPOINT ["dotnet", "HomeFinder.Api.dll"]
