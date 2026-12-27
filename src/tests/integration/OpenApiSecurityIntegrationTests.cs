@@ -14,6 +14,18 @@ public class OpenApiSecurityIntegrationTests : IClassFixture<TestApplicationFact
     }
 
     [Fact]
+    public async Task DevelopmentSwaggerUi_ServesHtmlWithSwaggerBundle()
+    {
+        using var client = _factory.WithWebHostBuilder(builder => builder.UseEnvironment(Environments.Development)).CreateClient();
+
+        using var response = await client.GetAsync("/swagger/index.html");
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("swagger-ui-bundle.js", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task OpenApiDocument_ExposesBearerSecuritySchemeForSwaggerUi()
     {
         using var client = _factory.WithWebHostBuilder(builder => builder.UseEnvironment(Environments.Development)).CreateClient();

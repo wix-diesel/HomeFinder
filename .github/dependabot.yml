@@ -41,3 +41,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # GitHub Actions のコミット SHA を継続的に更新する
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
