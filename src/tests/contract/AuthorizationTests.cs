@@ -43,15 +43,16 @@ public class AuthorizationTests
     }
 
     [Fact]
-    public void AuthorizationContract_MustDefineAllFourRoles()
+    public void AuthorizationContract_MustDefineAllApplicationRoles()
     {
-        // 4 つのアプリロール（Items.Read / Items.Create / Items.Delete / User）がすべて定義されていることを検証する
+        // アプリロール（Items.Read / Items.Create / Items.Delete / User / Admin）がすべて定義されていることを検証する
         var text = LoadContract();
 
         Assert.Contains("Items.Read", text);
         Assert.Contains("Items.Create", text);
         Assert.Contains("Items.Delete", text);
-        Assert.Contains("User", text);
+        Assert.Contains("`User`", text);
+        Assert.Contains("`Admin`", text);
     }
 
     [Fact]
@@ -76,7 +77,7 @@ public class AuthorizationTests
         Assert.Contains("/api/items/{itemId}/image", text);
         Assert.Contains("/api/categories", text);
         Assert.Contains("/api/rooms", text);
-        Assert.Contains("/api/rooms/{roomId}/shelves", text);
+        Assert.Contains("GET /api/rooms/{roomId}/shelves", text);
     }
 
     private static string LoadContract()
