@@ -31,7 +31,7 @@ services:
       JanSearch__ExternalApi__ApiKeyHeaderName: accessKey
       Cors__AllowedOrigins: ${HOMEFINDER_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://host.docker.internal:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost,http://127.0.0.1,http://homefinder-frontend,http://homefinder-frontend:80}
     ports:
-      - "5000:8080"
+      - "127.0.0.1:5000:8080"
 
   frontend:
     build:
@@ -50,4 +50,4 @@ services:
       VITE_AZURE_SCOPES: ${VITE_AZURE_SCOPES:-openid,profile,email}
       VITE_AZURE_API_SCOPE: ${VITE_AZURE_API_SCOPE:-api://070950c9-77dc-4d94-8895-83bd6db0ae50/access_as_user}
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
