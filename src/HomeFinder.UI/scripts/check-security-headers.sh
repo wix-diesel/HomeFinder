@@ -11,7 +11,9 @@ check_headers() {
     "$image")
   trap 'docker rm -f "$container" >/dev/null' EXIT
   for path in / /login /auth-popup.html /env.js; do
-    headers=$(docker exec "$container" curl -fsS --retry 5 --retry-connrefused -I "http://127.0.0.1$path" | tr -d '\r')
+    raw_headers=$(docker exec "$container" curl -fsS --retry 5 --retry-connrefused -I "http://127.0.0.1$path")
+    headers=$(printf '%s\n' "$raw_headers" | tr -d '\r')
+    printf '%s\n' "$headers" | grep -Eq '^HTTP/[^ ]+ 200( |$)'
     printf '%s\n' "$headers" | grep -Fxiq 'X-Content-Type-Options: nosniff'
     printf '%s\n' "$headers" | grep -Fxiq 'Referrer-Policy: strict-origin-when-cross-origin'
     test "$(printf '%s\n' "$headers" | grep -ic '^Content-Security-Policy')" = 1
