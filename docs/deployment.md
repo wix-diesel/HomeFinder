@@ -39,3 +39,27 @@ IaC の `prod` Environment に required reviewers が設定されている場合
 - Azure のデプロイに失敗した場合は IaC 側のログを確認し、原因を解消して再実行します。
 
 以前のバージョンに戻す場合は、以前の成功した Summary にある **API / UI 両方の digest** を使い、IaC の `Deploy HomeFinder (prod)` を手動実行してください。`apiImage` / `uiImage` にそれぞれの参照を指定します。入力を省略した手動実行や IaC のインフラ変更による実行は、従来どおり `latest` を使用します。
+
+## UI のセキュリティヘッダー
+
+UI の nginx が HTML、静的ファイル、SPA のフォールバック応答に次のヘッダーを付けます。Azure 側にも既存の設定がある場合は、重複を避けるために適用箇所を調整してください。
+
+| ヘッダー | 管理箇所と方針 |
+| --- | --- |
+| Content-Security-Policy | nginx。スクリプトと埋め込み元は同一オリジンに限定します。MSAL の通信と認証用 iframe、API、Google Fonts、画像プレビューを個別に許可します。Vue の動的なスタイル指定のため、インラインスタイルを許可します。 |
+| X-Content-Type-Options | nginx で `nosniff` を指定します。 |
+| Referrer-Policy | nginx で `strict-origin-when-cross-origin` を指定します。 |
+| Strict-Transport-Security | HTTPS 終端で管理します。コンテナは HTTP も扱うため付与しません。HTTPS の常時利用と証明書の自動更新を確認したドメインで、短い有効期間から導入します。配下の全ホストの確認が済むまで `includeSubDomains` と `preload` は指定しません。 |
+
+### 適用手順
+
+1. 検証環境では UI コンテナの `HOMEFINDER_CSP_MODE` を既定の `report-only` で開始します。この段階では CSP によるブロックは行いません。`VITE_API_BASE_URL` は HTTP(S) URL または同じオリジンの絶対パスで指定します。CSP に反映するのは API のオリジンのみです。
+2. ブラウザーの開発者ツールで HTTPS 応答とポリシー違反の警告を確認します。MSAL のポップアップとリダイレクトによるサインイン、トークン更新、API 通信、画像のプレビューと表示、アイコンフォントを確認します。外部のレポート送信先は設定していません。
+3. 違反を解消してから `HOMEFINDER_CSP_MODE=enforce` に切り替え、再起動して同じ操作を確認します。応答には対応する CSP ヘッダーが一つだけ含まれることを確認します。HTTPS 終端の HSTS 設定と有効期間、検証したリビジョンをデプロイ記録に残します。
+
+ローカルでの応答検査は、リポジトリのルートから実行します。コンテナには外部ネットワークを接続せず、両モードでトップページ、ログイン、ポップアップ、実行時設定のヘッダーを確認します。
+
+```sh
+docker build -t homefinder-ui:ci -f src/HomeFinder.UI/Dockerfile .
+sh src/HomeFinder.UI/scripts/check-security-headers.sh homefinder-ui:ci
+```
