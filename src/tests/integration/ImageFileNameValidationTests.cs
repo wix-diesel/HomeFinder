@@ -119,7 +119,7 @@ public class ImageFileNameValidationTests
         var basename = key[$"avatars/{profile.Id:D}/".Length..];
         Assert.DoesNotContain("/", basename);
         Assert.DoesNotContain("\\", basename);
-        Assert.EndsWith(".jpg", key);
+        Assert.EndsWith(".webp", key);
         Assert.DoesNotContain("fakepath", key);
     }
 

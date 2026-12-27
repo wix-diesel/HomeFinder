@@ -57,7 +57,7 @@ public class SkiaSharpImageProcessorTests
     public async Task ConvertToWebP_AppliesExifOrientation(
         SKEncodedOrigin origin, string expectedCorners, int expectedWidth, int expectedHeight)
     {
-        using var input = CreateOrientedJpeg(origin);
+        using var input = JpegFixture.CreateOrientedJpeg(origin);
 
         using var output = await _processor.ConvertToWebPAsync(input);
 
@@ -72,7 +72,7 @@ public class SkiaSharpImageProcessorTests
         ];
         for (var i = 0; i < corners.Length; i++)
         {
-            var expected = CornerColor(expectedCorners[i]);
+            var expected = JpegFixture.CornerColor(expectedCorners[i]);
             Assert.InRange(Math.Abs(expected.Red - corners[i].Red), 0, 30);
             Assert.InRange(Math.Abs(expected.Green - corners[i].Green), 0, 30);
             Assert.InRange(Math.Abs(expected.Blue - corners[i].Blue), 0, 30);
@@ -101,43 +101,6 @@ public class SkiaSharpImageProcessorTests
 
         Assert.Equal(0, input.Position);
     }
-
-    private static MemoryStream CreateOrientedJpeg(SKEncodedOrigin origin)
-    {
-        using var bitmap = new SKBitmap(80, 40);
-        using (var canvas = new SKCanvas(bitmap))
-        using (var paint = new SKPaint())
-        {
-            for (var i = 0; i < 4; i++)
-            {
-                paint.Color = CornerColor("RGBY"[i]);
-                canvas.DrawRect(i % 2 * 40, i / 2 * 20, 40, 20, paint);
-            }
-        }
-        using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, 100);
-        var jpeg = encoded.ToArray();
-        var stream = new MemoryStream();
-        stream.Write(jpeg.AsSpan(0, 2));
-        // JPEG APP1: Exif ヘッダー、リトルエンディアン TIFF、SHORT 型の向きタグ 1 個。
-        stream.Write([
-            0xFF, 0xE1, 0x00, 0x22, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
-            0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00,
-            0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00,
-            (byte)origin, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        ]);
-        stream.Write(jpeg.AsSpan(2));
-        stream.Position = 0;
-        return stream;
-    }
-
-    private static SKColor CornerColor(char corner) => corner switch
-    {
-        'R' => SKColors.Red,
-        'G' => SKColors.Lime,
-        'B' => SKColors.Blue,
-        'Y' => SKColors.Yellow,
-        _ => throw new ArgumentOutOfRangeException(nameof(corner)),
-    };
 
     [Theory]
     [InlineData("sample.jpg")]

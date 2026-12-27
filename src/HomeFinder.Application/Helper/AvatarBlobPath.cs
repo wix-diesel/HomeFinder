@@ -2,8 +2,8 @@ namespace HomeFinder.Application.Helper;
 
 internal static class AvatarBlobPath
 {
-    public static string Create(Guid userId, string extension) =>
-        $"avatars/{userId:D}/{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+    public static string Create(Guid userId) =>
+        $"avatars/{userId:D}/{Guid.NewGuid():N}.webp";
 
     public static bool IsOwnedBy(Guid userId, string? blobName)
     {

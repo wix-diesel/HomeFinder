@@ -3,6 +3,7 @@ using Azure.Storage.Blobs;
 using HomeFinder.Application.Repositories;
 using HomeFinder.Application.Services;
 using HomeFinder.Core.Entities;
+using HomeFinder.Core.Errors;
 using HomeFinder.Infrastructure.Data;
 using HomeFinder.Infrastructure.Repositories;
 using HomeFinder.Infrastructure.Services;
@@ -40,7 +41,7 @@ public class AvatarBlobBoundaryTests
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var key = Assert.Single(blobs.Uploads);
-        Assert.Matches(@"^avatars/[0-9a-f-]{36}/[0-9a-f]{32}\.png$", key);
+        Assert.Matches(@"^avatars/[0-9a-f-]{36}/[0-9a-f]{32}\.webp$", key);
         var sdkUri = new BlobContainerClient(new Uri("https://storage.invalid/private")).GetBlobClient(key).Uri;
         Assert.StartsWith("/private/avatars/", sdkUri.AbsolutePath);
         Assert.Empty(blobs.Deletes);
@@ -71,6 +72,28 @@ public class AvatarBlobBoundaryTests
 
         Assert.True(upload.IsSuccessful);
         Assert.Empty(blobs.Downloads);
+        Assert.Empty(blobs.Deletes);
+    }
+
+    [Fact]
+    public async Task InvalidImageDoesNotReplaceExistingAvatar()
+    {
+        using var db = CreateDatabase();
+        var profile = CreateProfile();
+        var oldKey = $"avatars/{profile.Id:D}/legacy.png";
+        profile.AvatarImagePath = oldKey;
+        db.UserProfiles.Add(profile);
+        await db.SaveChangesAsync();
+        var blobs = new RecordingBlobs();
+        var processor = new SkiaSharpImageProcessor(NullLogger<SkiaSharpImageProcessor>.Instance);
+        var service = new AvatarService(blobs, processor, new UserProfileRepository(db), NullLogger<AvatarService>.Instance);
+        using var input = new MemoryStream([1, 2, 3]);
+
+        var result = await service.UploadAvatarAsync(profile.EntraObjectId, input, "avatar.jpg", input.Length);
+
+        Assert.IsType<ImageInvalidFormatException>(result.Error);
+        Assert.Equal(oldKey, profile.AvatarImagePath);
+        Assert.Empty(blobs.Uploads);
         Assert.Empty(blobs.Deletes);
     }
 
