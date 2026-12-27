@@ -14,7 +14,7 @@ public class OpenApiSecurityIntegrationTests : IClassFixture<TestApplicationFact
     }
 
     [Fact]
-    public async Task DevelopmentSwaggerUi_LoadsOpenApiDocumentUrl()
+    public async Task DevelopmentSwaggerUi_ServesHtmlWithSwaggerBundle()
     {
         using var client = _factory.WithWebHostBuilder(builder => builder.UseEnvironment(Environments.Development)).CreateClient();
 
@@ -22,7 +22,7 @@ public class OpenApiSecurityIntegrationTests : IClassFixture<TestApplicationFact
 
         response.EnsureSuccessStatusCode();
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
-        Assert.Contains("/openapi/v1.json", await response.Content.ReadAsStringAsync());
+        Assert.Contains("swagger-ui-bundle.js", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
