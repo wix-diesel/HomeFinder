@@ -103,6 +103,16 @@ jobs:
       - name: バックエンドコンテナイメージのビルド
         run: docker build -t homefinder-api:ci -f src/HomeFinder.Api/Dockerfile .
 
+      - name: API イメージの既定ユーザーと権限を確認
+        run: |
+          docker run --rm --network none --entrypoint sh homefinder-api:ci -ec '
+            test "$(id -u)" -ne 0
+            test -r /app/HomeFinder.Api.dll
+            test ! -w /app/HomeFinder.Api.dll
+            test -w /tmp
+            dotnet --list-runtimes
+          '
+
   # ----------------------------------------
   # フロントエンド: コンテナビルド
   # ----------------------------------------
@@ -116,6 +126,17 @@ jobs:
 
       - name: フロントエンドコンテナイメージのビルド
         run: docker build -t homefinder-ui:ci -f src/HomeFinder.UI/Dockerfile .
+
+      - name: 非 root での UI 起動と設定ファイルの配信を確認
+        run: |
+          container=$(docker run -d --network none -e VITE_API_BASE_URL=https://api.example.test homefinder-ui:ci)
+          trap 'docker rm -f "$container"' EXIT
+          docker exec "$container" sh -ec '
+            test "$(id -u)" -ne 0
+            test ! -w /usr/share/nginx/html/index.html
+            curl -fsS --retry 5 --retry-connrefused http://127.0.0.1/ -o /dev/null
+            curl -fsS http://127.0.0.1/env.js | grep -Fq "https://api.example.test"
+          '
 
   e2e:
     name: E2E (Entra 不要)
