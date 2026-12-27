@@ -12,8 +12,8 @@
 
 ## Step 1: Azure ポータルでアプリロールを設定する
 
-1. **Azure ポータル** → [Microsoft Entra ID] → [アプリの登録] → HomeFinder アプリを開く
-2. [アプリのロール] → [アプリのロールを作成] で以下の4つを追加する:
+1. **Azure ポータル** → [Microsoft Entra ID] → [アプリの登録] → HomeFinder API のアプリを開く
+2. [アプリのロール] → [アプリのロールを作成] で、運用に使うロールを以下の値で定義する。既存の定義は再利用する。
 
    | 表示名 | 値 | 種類 |
    |---|---|---|
@@ -21,68 +21,24 @@
    | アイテム作成・更新 | `Items.Create` | Users/Groups |
    | アイテム削除 | `Items.Delete` | Users/Groups |
    | 一般ユーザー | `User` | Users/Groups |
+   | 管理者 | `Admin` | Users/Groups |
 
-3. [エンタープライズ アプリケーション] → HomeFinder アプリ → [ユーザーとグループ] → テストユーザーに適切なロールを割り当てる
-
----
-
-## Step 2: バックエンドの appsettings.json に AzureAd セクションを追加する
-
-`src/HomeFinder.Api/appsettings.json`:
-```json
-{
-  "AzureAd": {
-    "TenantId": "<your-tenant-id>",
-    "ClientId": "<your-client-id>",
-    "Audience": "api://<your-client-id>"
-  }
-}
-```
-
-開発環境では `src/HomeFinder.Api/appsettings.Development.json` に機密情報を記述する（Git 管理外）。
+3. [エンタープライズ アプリケーション] → HomeFinder API → [ユーザーとグループ] → [ユーザーまたはグループの追加] で対象を選び、必要なロールだけを割り当てる。
+   - カテゴリー・部屋・棚の参照・作成・更新・削除には `User` と `Admin` のどちらか片方で足りる。この変更に伴う既存の `User` への `Admin` 追加は不要。
+   - 物品・画像の操作も必要な場合は、[認可契約](contracts/authorization-contract.md)に従って対応する `Items.*` ロールを個別に割り当てる。
+4. [API の公開] で `access_as_user` を有効にし、UI のアプリ登録でこの API の委任されたアクセス許可を設定する。割り当て変更後はサインインし直し、新しい API アクセストークンで動作を確認する。
 
 ---
 
-## Step 3: バックエンドパッケージを追加する
+## Step 2: API と UI の設定を確認する
 
-```bash
-cd src/HomeFinder.Api
-dotnet add package Microsoft.Identity.Web
-```
-
-または `src/Directory.Packages.props` に追加:
-```xml
-<PackageVersion Include="Microsoft.Identity.Web" Version="3.*" />
-```
+API の `AzureAd` 設定（`TenantId`、`ClientId`、`Audience`）と UI の `VITE_AZURE_API_SCOPE`（`api://<client-id>/access_as_user`）を対象のアプリ登録に合わせる。通常ホストは `Program.cs` で Entra 認証を登録し、`Configuration/ApiStartup.cs` で全コントローラーに委任スコープを要求する。
 
 ---
 
-## Step 4: Program.cs に認証/認可を追加する
+## Step 3: 動作確認
 
-```csharp
-// builder.Services.AddCors(...) の前に追加
-builder.Services.AddMicrosoftIdentityWebApiAuthentication(builder.Configuration);
-builder.Services.AddAuthorization();
-```
-
-```csharp
-// app.UseCors("Frontend") の後に追加
-app.UseAuthentication();
-app.UseAuthorization();
-```
-
----
-
-## Step 5: フロントエンドの環境変数に API スコープを追加する
-
-`src/HomeFinder.UI/.env.development`:
-```
-VITE_AZURE_API_SCOPE=api://<your-client-id>/access_as_user
-```
-
----
-
-## Step 6: 動作確認
+[共有マスタの操作権限](contracts/authorization-contract.md#共有マスタの操作権限)に従い、テスト環境でロールと委任スコープの組み合わせごとに各操作の許可・拒否を確認する。
 
 ### バックエンドのみ確認
 
@@ -112,7 +68,7 @@ curl -i -H "Authorization: Bearer <token>" http://localhost:5000/api/items
 
 ### 403 が返る（ロールありユーザーで）
 - Azure ポータルの [エンタープライズ アプリケーション] でユーザーにロールが割り当てられているか確認する
-- トークンの `roles` クレームを [jwt.ms](https://jwt.ms) でデコードして確認する
+- API アクセストークンの `scp` に `access_as_user` が含まれ、`roles` に操作に必要なロールが含まれることをローカルで確認する。トークンは外部サービスに送信しない
 
 ### フロントエンドで 401 ループが発生する
 - `VITE_AZURE_API_SCOPE` が正しいか確認する

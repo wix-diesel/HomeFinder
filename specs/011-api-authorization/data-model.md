@@ -18,8 +18,11 @@ Azure Entra アプリ登録のアプリロールとして定義するロール�
 | `Items.Create` | アイテム作成・更新 | アイテムの作成・更新・画像アップロードを許可する | Users/Groups |
 | `Items.Delete` | アイテム削除 | アイテムの削除・画像削除を許可する | Users/Groups |
 | `User` | 一般ユーザー | カテゴリ・部屋・棚の全操作を許可する | Users/Groups |
+| `Admin` | 管理者 | カテゴリ・部屋・棚の全操作を許可する | Users/Groups |
 
 ## ロールとAPIエンドポイントのマッピング
+
+すべての操作で `access_as_user` 委任スコープを要求する。共有マスタの操作ごとの許可条件は[認可契約](contracts/authorization-contract.md#共有マスタの操作権限)を参照。
 
 ### ItemsController（`/api/items`）
 
@@ -44,28 +47,29 @@ Azure Entra アプリ登録のアプリロールとして定義するロール�
 
 | HTTPメソッド | パス | 必要ロール |
 |---|---|---|
-| GET | `/api/categories` | `User` |
-| GET | `/api/categories/{id}` | `User` |
-| POST | `/api/categories` | `User` |
-| PUT | `/api/categories/{id}` | `User` |
-| DELETE | `/api/categories/{id}` | `User` |
+| GET | `/api/categories` | `User` または `Admin` |
+| GET | `/api/categories/{id}` | `User` または `Admin` |
+| POST | `/api/categories` | `User` または `Admin` |
+| PUT | `/api/categories/{id}` | `User` または `Admin` |
+| DELETE | `/api/categories/{id}` | `User` または `Admin` |
 
 ### RoomsController（`/api/rooms`）
 
 | HTTPメソッド | パス | 必要ロール |
 |---|---|---|
-| GET | `/api/rooms` | `User` |
-| POST | `/api/rooms` | `User` |
-| PUT | `/api/rooms/{id}` | `User` |
-| DELETE | `/api/rooms/{id}` | `User` |
+| GET | `/api/rooms` | `User` または `Admin` |
+| POST | `/api/rooms` | `User` または `Admin` |
+| PUT | `/api/rooms/{id}` | `User` または `Admin` |
+| DELETE | `/api/rooms/{id}` | `User` または `Admin` |
 
 ### ShelvesController（`/api/rooms/{roomId}/shelves`）
 
 | HTTPメソッド | パス | 必要ロール |
 |---|---|---|
-| POST | `/api/rooms/{roomId}/shelves` | `User` |
-| PUT | `/api/rooms/{roomId}/shelves/{id}` | `User` |
-| DELETE | `/api/rooms/{roomId}/shelves/{id}` | `User` |
+| GET | `/api/rooms/{roomId}/shelves` | `User` または `Admin` |
+| POST | `/api/rooms/{roomId}/shelves` | `User` または `Admin` |
+| PUT | `/api/rooms/{roomId}/shelves/{id}` | `User` または `Admin` |
+| DELETE | `/api/rooms/{roomId}/shelves/{id}` | `User` または `Admin` |
 
 ---
 
@@ -77,6 +81,7 @@ Azure Entra が発行するアクセストークンに含まれる認可関連�
 {
   "iss": "https://login.microsoftonline.com/{tenantId}/v2.0",
   "aud": "api://{clientId}",
+  "scp": "access_as_user",
   "roles": [
     "Items.Read",
     "Items.Create"
