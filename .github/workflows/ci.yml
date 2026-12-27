@@ -34,9 +34,13 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: 依存パッケージの復元
+      - name: 依存パッケージの復元と NuGet 監査（推移依存を含む）
         working-directory: src
-        run: dotnet restore HomeFinder.sln
+        # High / Critical と、勧告データを取得できない場合は公開を止める。
+        run: >-
+          dotnet restore HomeFinder.sln
+          -p:NuGetAudit=true -p:NuGetAuditMode=all
+          -warnaserror:NU1900,NU1903,NU1904,NU1905
 
       - name: ビルド
         working-directory: src
@@ -72,6 +76,10 @@ jobs:
           node-version-file: src/HomeFinder.UI/.nvmrc
           cache: 'pnpm'
           cache-dependency-path: src/HomeFinder.UI/pnpm-lock.yaml
+
+      - name: pnpm ロックファイルの監査
+        working-directory: src/HomeFinder.UI
+        run: pnpm audit --audit-level high
 
       - name: 依存パッケージのインストール
         working-directory: src/HomeFinder.UI

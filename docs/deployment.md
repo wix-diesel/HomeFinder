@@ -12,6 +12,19 @@ PR の CI ではイメージ公開・デプロイを実行しません。CI が�
 
 GHCR には `latest` と `sha-<40文字のコミットSHA>` タグを公開します。自動デプロイには `ghcr.io/wix-diesel/homefinder-api@sha256:...` / `homefinder-ui@sha256:...` を渡すため、公開後にタグが更新されてもデプロイ対象は変わりません。
 
+## 依存関係の監査
+
+CI は PR と `main` への push の両方で依存関係を監査します。次のいずれかのコマンドが失敗すると、公開に必要なジョブが失敗するため、GHCR への公開と IaC への通知は実行されません。
+
+| 対象 | 実行ディレクトリ | ローカルでの確認コマンド |
+| --- | --- | --- |
+| バックエンド | `src` | `dotnet restore HomeFinder.sln -p:NuGetAudit=true -p:NuGetAuditMode=all -warnaserror:NU1900,NU1903,NU1904,NU1905` |
+| フロントエンド | `src/HomeFinder.UI` | `pnpm audit --audit-level high` |
+
+- High 以上の勧告（NuGet の `NU1903`、`NU1904`）を検出した場合は、推移依存も含めて対象を確認し、依存パッケージを更新してください。
+- 勧告の取得に失敗した場合（`NU1900`、`NU1905`、pnpm のレジストリエラーなど）は、取得先と接続を確認して再実行してください。
+- 勧告を一時的に除外する場合は、対象の勧告 ID、判断理由、承認者、解除期限を追跡用 Issue に記録し、例外を追加する PR から参照してください。期限までに依存を更新し、除外設定を撤去します。
+
 ## 初回設定
 
 1. GitHub で Fine-grained personal access token を作成。
