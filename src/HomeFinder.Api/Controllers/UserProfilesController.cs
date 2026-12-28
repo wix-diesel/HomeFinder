@@ -19,11 +19,6 @@ public class UserProfilesController(
     IWebHostEnvironment environment) : ControllerBase
 {
     private const long MaxAvatarSizeBytes = 2 * 1024 * 1024;
-    private static readonly HashSet<string> AllowedContentTypes =
-    [
-        "image/png",
-        "image/jpeg",
-    ];
 
     [HttpGet]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
@@ -81,7 +76,7 @@ public class UserProfilesController(
     [HttpGet("avatar")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [Produces("image/png", "image/jpeg", "image/svg+xml")]
+    [Produces("image/webp", "image/png", "image/jpeg", "image/bmp", "image/svg+xml")]
     public async Task<IActionResult> GetAvatar(CancellationToken cancellationToken)
     {
         if (!TryGetCurrentUser(out var oid, out var _))

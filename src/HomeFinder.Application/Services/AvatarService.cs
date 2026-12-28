@@ -20,14 +20,9 @@ public class AvatarService : IAvatarService
     /// <summary>画像取得時は1日間キャッシュを許可する</summary>
     private const string RetrievalCacheControl = "max-age=86400";
 
-    /// <summary>許容されるファイル形式（拡張子 → MIME サブタイプ）</summary>
-    private static readonly Dictionary<string, string> AllowedFormats = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        { ".jpg",  "jpeg" },
-        { ".jpeg", "jpeg" },
-        { ".png",  "png" },
-        { ".webp", "webp" },
-        { ".bmp",  "bmp" },
+        ".jpg", ".jpeg", ".png", ".webp", ".bmp",
     };
 
     /// <summary>最大ファイルサイズ（10MB）</summary>
@@ -128,7 +123,7 @@ public class AvatarService : IAvatarService
 
         // --- ファイル形式検証 ---
         var extension = Path.GetExtension(fileName);
-        if (string.IsNullOrEmpty(extension) || !AllowedFormats.TryGetValue(extension, out var fileFormat))
+        if (string.IsNullOrEmpty(extension) || !AllowedExtensions.Contains(extension))
         {
             logger.LogWarning("画像アップロード検証失敗(形式不正): UserId={UserId}, Extension={Extension}", userId, extension);
             return new Result<bool>(
@@ -143,25 +138,36 @@ public class AvatarService : IAvatarService
             return new Result<bool>(new ImageInvalidFileNameException(maxFileNameLength));
         }
 
-        // --- 画像解像度検証 ---
-        imageStream.Position = 0;
-        var (width, height) = await imageProcessor.GetDimensionsAsync(imageStream, cancellationToken);
-        if (width > MaxResolution || height > MaxResolution)
+        Stream converted;
+        try
         {
-            logger.LogWarning("画像アップロード検証失敗(解像度超過): UserId={UserId}, Width={Width}, Height={Height}", userId, width, height);
-            return new Result<bool>(
-                new ImageInvalidResolutionException(width, height, MaxResolution));
+            imageStream.Position = 0;
+            var (width, height) = await imageProcessor.GetDimensionsAsync(imageStream, cancellationToken);
+            if (width > MaxResolution || height > MaxResolution)
+            {
+                logger.LogWarning("画像アップロード検証失敗(解像度超過): UserId={UserId}, Width={Width}, Height={Height}", userId, width, height);
+                return new Result<bool>(
+                    new ImageInvalidResolutionException(width, height, MaxResolution));
+            }
+
+            // EXIF の向きを反映し、元画像のメタデータを含まない WebP だけを保存する。
+            imageStream.Position = 0;
+            converted = await imageProcessor.ConvertToWebPAsync(imageStream, cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            logger.LogWarning(ex, "アバターの画像変換に失敗しました。");
+            return new Result<bool>(new ImageInvalidFormatException(extension));
         }
 
-        // --- 画像リサイズ（必要な場合）---
-        var (uploadStream, finalWidth, finalHeight) = await ImageHelper.ResizeImageAsync(imageStream, imageProcessor, width, height, MaxResolution, cancellationToken);
-
-        // --- Blob アップロード ---
-        var contentType = $"image/{fileFormat}";
-        // URI正規化後も、クライアントのファイル名でBlob保存先を選択できないようにする。
-        var blobName = AvatarBlobPath.Create(userId, extension);
-        var blobUri = await AzureBlobHelper.ExecuteBlobWithRetryAsync(
-            ct => blobStorageService.UploadAsync(blobName, uploadStream, contentType, ct),
+        await using var uploadStream = converted;
+        var blobName = AvatarBlobPath.Create(userId);
+        await AzureBlobHelper.ExecuteBlobWithRetryAsync(
+            ct =>
+            {
+                uploadStream.Position = 0;
+                return blobStorageService.UploadAsync(blobName, uploadStream, "image/webp", ct);
+            },
             "Upload",
             BlobRetryCount,
             cancellationToken);
